@@ -1,0 +1,16 @@
+{
+  "name": "vibelift",
+  "description": "Deploy the Shopify apps you build with Claude to Vibelift: HTTPS hosting, a persistent database, Shopify credentials and config handled for you.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Maui Amsterdam"
+  },
+  "keywords": [
+    "shopify",
+    "hosting",
+    "deploy",
+    "shopify-app"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/mauinewyork/vibelift"
+}

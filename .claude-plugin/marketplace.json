@@ -1,0 +1,14 @@
+{
+  "name": "vibelift",
+  "description": "Vibelift: deploy and host the Shopify apps you build with Claude.",
+  "owner": {
+    "name": "Maui Amsterdam"
+  },
+  "plugins": [
+    {
+      "name": "vibelift",
+      "source": "./",
+      "description": "Deploy Claude-built Shopify apps to Vibelift hosting."
+    }
+  ]
+}

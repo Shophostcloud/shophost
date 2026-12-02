@@ -1,0 +1,62 @@
+# Vibelift for Claude Code
+
+Put the Shopify apps you build with Claude online. Say "deploy my app" in a Shopify app folder and Claude checks the app, sets up its production Shopify config, stores its credentials, and runs it on Vibelift with HTTPS and a persistent database. You don't need Vercel, DigitalOcean or a server of your own.
+
+## Install
+
+```
+/plugin marketplace add mauinewyork/vibelift
+/plugin install vibelift@vibelift
+```
+
+## What it does
+
+| Skill | Use it when you say |
+| --- | --- |
+| `deploy-shopify-app` | "Deploy my app", "put it live on my store", "redeploy", "why is my app broken?", "download my data" |
+| `migrate-from-gadget` (beta) | "Move my app off Gadget". Gadget shuts down on March 31, 2027 |
+
+Before every deploy, Claude runs a preflight:
+- It checks the database setup and the migrations, builds the app, and looks for hard-coded secrets.
+- It runs Shopify's own security check.
+
+Claude asks before it changes your code or releases a new version of your app on Shopify.
+
+## Requirements
+
+- An app made from the Shopify CLI template (React Router or Remix), using npm and SQLite. Other setups aren't supported yet; Claude will tell you.
+- Node 20 or later and the Shopify CLI (`npm install -g @shopify/cli@latest`).
+- A Vibelift account: install the Vibelift app in your Shopify admin and choose a plan. In the app, **Create key** gives you the key Claude asks for when you log in.
+
+## Your data
+
+- **What leaves your machine:** a compressed copy of your app's source code, uploaded to Vibelift to build it.
+  - Never included: `node_modules`, build output, `.git`, local databases and `.env` files.
+- **Credentials:** your Shopify app's client ID, client secret and scopes go straight from the Shopify CLI to Vibelift and are stored as encrypted secrets.
+  - The secret is never printed in your terminal or in the conversation.
+- **Where it runs:** each app runs in its own container with its own database volume.
+  - Logs have Shopify tokens and signatures removed before anyone sees them.
+- **No lock-in:** your code stays standard Shopify template code in your own folder.
+  - `vibelift db pull` downloads your database whenever you want.
+
+## Commands
+
+Claude runs these for you; they're listed here so you know what's happening. The CLI is `skills/deploy-shopify-app/scripts/vibelift.mjs`.
+
+| Command | What it does |
+| --- | --- |
+| `login`, `whoami` | Connect to your Vibelift account |
+| `create <name>` | Create hosting for the app in this folder |
+| `secrets sync-shopify`, `secrets set` | Store credentials (values are never printed) |
+| `deploy` | Upload, build and release |
+| `status`, `logs` | See the app's state and recent logs |
+| `db pull`, `db push` | Download or replace the database (a backup is kept) |
+| `destroy` | Delete the hosted app and its data |
+
+## Support
+
+Open an issue at https://github.com/mauinewyork/vibelift/issues.
+
+## License
+
+MIT. See `LICENSE`.
