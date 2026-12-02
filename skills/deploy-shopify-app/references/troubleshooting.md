@@ -41,5 +41,6 @@ Find the symptom, apply the fix, redeploy with `vibelift deploy`. Runtime errors
 | `not logged in` / `invalid or missing token` | `vibelift login` (SKILL.md Step 0) |
 | `could not reach Vibelift` | Check the network; `VIBELIFT_API` overrides the API address |
 | `your account has no active plan` / `your plan includes N apps` | The user chooses or changes their plan in the Vibelift app in their Shopify admin, or deletes an app they no longer need (`vibelift destroy`, after offering `db pull`) |
+| `this app is paused because your plan ended` | The plan lapsed more than 7 days ago. The app's data is kept; it starts again by itself once the user picks a plan that covers it in the Vibelift app in their Shopify admin |
 | `deploy N is still running` | Wait for it: `vibelift status` |
 | `could not read the app credentials from the Shopify CLI` | `shopify auth login` in a terminal, and check `shopify.app.production.toml` exists and has a `client_id` |

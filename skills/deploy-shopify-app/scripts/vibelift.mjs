@@ -32,7 +32,7 @@ const DEFAULT_API = "https://shophost-api-ed30.fly.dev";
 const EXCLUDES = [
   "node_modules", ".git", "build", ".cache", ".shopify", ".react-router", ".DS_Store",
   ".env", ".env.*", "*.sqlite", "*.sqlite-journal", "*.sqlite-wal", "*.sqlite-shm", "*.db",
-  "Dockerfile.vibelift", "fly.vibelift.toml", LINK_FILE,
+  "Dockerfile.vibelift", "fly.vibelift.toml", ".vibelift-start.sh", LINK_FILE,
   "Dockerfile.shophost", "fly.shophost.toml", ".shophost.json",
 ];
 
