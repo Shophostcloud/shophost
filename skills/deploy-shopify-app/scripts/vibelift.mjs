@@ -173,13 +173,25 @@ async function status() {
   console.log(`Deploy:   ${d ? `#${d.id} ${d.status} (${d.finished_at || d.created_at} UTC)` : "never deployed"}`);
 }
 
+// On Windows npm installs the Shopify CLI as shopify.cmd, which Node can only start through
+// the shell, so arguments are quoted for cmd.exe there.
+function runShopify(args) {
+  const opts = { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] };
+  if (process.platform !== "win32") return spawnSync("shopify", args, opts);
+  const q = (a) => (/[\s"&|<>^()]/.test(a) ? `"${a.replace(/"/g, '""')}"` : a);
+  const r = spawnSync(["shopify", ...args.map(q)].join(" "), { ...opts, shell: true });
+  // cmd.exe reports a missing command as exit code 1 with this message, not as r.error.
+  if (r.status !== 0 && /not recognized as an internal or external command/i.test(r.stderr || "")) r.error = new Error("ENOENT");
+  return r;
+}
+
 // Reads SHOPIFY_API_KEY, SHOPIFY_API_SECRET and SCOPES from the Shopify CLI and sends them
 // straight to Vibelift, so the client secret never appears in the terminal or the chat.
 async function syncShopify() {
   const { slug } = loadLink();
   const args = ["app", "env", "show", "--no-color", "--path", cwd];
   if (flags.config) args.push("--config", String(flags.config));
-  const r = spawnSync("shopify", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const r = runShopify(args);
   if (r.error) die("the Shopify CLI is not installed", "Install it with `npm install -g @shopify/cli@latest`.");
   const text = (r.stdout || "") + (r.stderr || "");
   const secrets = {};
