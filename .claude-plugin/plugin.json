@@ -2,7 +2,7 @@
   "name": "shophost",
   "displayName": "ShopHost",
   "description": "Deploy the Shopify apps you build with Claude to ShopHost: HTTPS hosting, a persistent database, scheduled jobs, and Shopify credentials and config handled for you.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "Maui Amsterdam"
   },

@@ -12,7 +12,7 @@ Gadget announced its shutdown on November 9, 2026. Support ends at the end of 20
 The migration is a rewrite, not a copy: Gadget's framework (`gadget-server`, `@gadgetinc/react`, synced models, Gelly filters) doesn't exist outside Gadget. Most apps are small, so the rewrite is usually a few hours of your work. The live app keeps running on Gadget until the final switch in Phase 6, and the switch can be undone until Gadget shuts down.
 
 Two other skills do part of the work:
-- `deploy-shopify-app` (this plugin) for creating, deploying and fixing the ShopHost app. Its CLI is `scripts/shophost.mjs` in that skill's directory; this file calls it `shophost`.
+- `deploy-shopify-app` (this plugin) for creating, deploying and fixing the ShopHost app. Its CLI is the `shophost` command (Step 0 of that skill covers getting it).
 - The Shopify plugin's `shopify` skill, if installed, for Admin GraphQL queries and Polaris components. Validate generated GraphQL with it when you can.
 
 ## Phase 0: Tools and access
@@ -92,7 +92,7 @@ Then state the plan: what each item becomes (use `references/translation.md`), w
 1. In the Gadget editor, under **Settings → API Keys**, the user creates an API key with **access control turned off** for the production environment. They set it in their own terminal, so it doesn't land in the chat, and run the export there, or ask you to run it with the variable already exported:
    ```
    export GADGET_API_KEY=gsk-...
-   node <this skill's base directory>/scripts/export-gadget-data.mjs --app <slug> --env production --source ./gadget-source --out ./gadget-export
+   shophost-gadget-export --app <slug> --env production --source ./gadget-source --out ./gadget-export
    ```
    It writes one NDJSON file per custom model, plus `shopifyShop.ndjson` (shop ID, domain and name, used to turn `shopId` into a shop domain) and `manifest.json` with the counts. Shopify-synced models are skipped: the new app reads Shopify data from the Admin API.
 2. Write `<app>-shophost/scripts/import-gadget-data.mjs`. It reads the NDJSON files, maps each record to the new Prisma models (keep Gadget's `id` values as string IDs so relations stay intact, and replace `shopId` with the shop's `myshopifyDomain`), and writes them to a fresh SQLite file:

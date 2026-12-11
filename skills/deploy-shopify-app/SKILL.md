@@ -11,14 +11,14 @@ The user is often a merchant, not a developer. Explain each step in one plain se
 
 ## The CLI
 
-Every ShopHost action goes through the bundled CLI, `scripts/shophost.mjs` in this skill's base directory. This file writes it as `$SH`; always type the full command instead, such as `node "<base directory>/scripts/shophost.mjs" whoami`. Don't store it in a shell variable: zsh, the macOS default, doesn't split `SH="node ..."` into words and the command fails.
+Every ShopHost action goes through the ShopHost CLI, the `shophost` command. It is a separate program, not part of this plugin: a small Node package named `shophost` on the npm registry. If `shophost whoami` fails with "command not found", the CLI isn't on this machine yet. Tell the user it is needed, point them to the setup steps at https://www.npmjs.com/package/shophost, and go on once `shophost whoami` runs.
 
 Run it from the app's root folder. Add `--json` when you need to parse the output. `--help` lists the commands.
 
 ## Step 0: Check the tools
 
 1. `node --version` must be 20 or later. `shopify version` must work; if not: `npm install -g @shopify/cli@latest`.
-2. `$SH whoami`. If it says "not logged in", the user needs a ShopHost key. They get it from the **ShopHost app in their Shopify admin**: install it (that is how they sign up and choose a plan), open it, and click **Create key** under "Connect Claude Code". Creating a new key stops the old one working. Ask them to run `node <path>/scripts/shophost.mjs login` in their own terminal, where it prompts for the token. If they prefer, they can paste it and you run `$SH login --token <token>`; tell them it will then appear in this conversation.
+2. `shophost whoami`. If it says "not logged in", the user needs a ShopHost key. They get it from the **ShopHost app in their Shopify admin**: install it (that is how they sign up and choose a plan), open it, and click **Create key** under "Connect Claude Code". Creating a new key stops the old one working. Ask them to run `shophost login` in their own terminal, where it prompts for the token. If they prefer, they can paste it and you run `shophost login --token <token>`; tell them it will then appear in this conversation.
 3. Check the Shopify CLI is logged in by running `shopify app info --no-input`. If it reports a login problem, ask the user to run `shopify app info` in their own terminal, from the app folder, and approve the browser prompt. `! shopify auth login` inside Claude Code often doesn't stick, because the CLI later asks for a fresh device login it can't complete without a terminal.
 
 ## Step 1: Recognize the app
@@ -47,7 +47,7 @@ Run these checks, then tell the user what you found in a short list. Fix problem
    ```
    Exit code 0 means they match. Exit code 2 means a migration is missing: create it with `npx prisma migrate dev --name shophost_sync --create-only`, review the SQL it wrote, and tell the user what it adds.
 3. **It builds.** Run `npm run build`. Fix errors before going on; the platform build runs the same command.
-4. **No secrets in the code.** Search the source (not `node_modules`, `.env` or `build`) for `shpss_`, `shpat_`, `shpca_`, `shppa_` and for literal values next to `apiSecretKey` or `accessToken`. Move any you find to a secret (`$SH secrets set NAME=value`, then read `process.env.NAME`). Warn the user to rotate a leaked Shopify secret in the Dev Dashboard.
+4. **No secrets in the code.** Search the source (not `node_modules`, `.env` or `build`) for `shpss_`, `shpat_`, `shpca_`, `shppa_` and for literal values next to `apiSecretKey` or `accessToken`. Move any you find to a secret (`shophost secrets set NAME=value`, then read `process.env.NAME`). Warn the user to rotate a leaked Shopify secret in the Dev Dashboard.
 5. **Security check.** It needs the production app, so on a first deploy run it right after Step 3:
    ```
    shopify app security check --config production --no-input --skip-instructions --blocking high --exclude 'node_modules/**' --exclude 'build/**' --exclude '.cache/**'
@@ -78,13 +78,13 @@ The hosted app needs its own Shopify app, separate from the one `shopify app dev
 Do Step 3.5 first: `sync-shopify` takes `SCOPES` from `shopify.app.production.toml`, so it must already carry the real scopes. Copy them before syncing, or sync again afterwards.
 
 ```
-$SH create "<app name>" --region <ams|iad|lhr|syd|...>
-$SH secrets sync-shopify --config production
+shophost create "<app name>" --region <ams|iad|lhr|syd|...>
+shophost secrets sync-shopify --config production
 ```
 
 Pick the region closest to the merchant; it defaults to `ams`. `create` prints the app's URL and writes `.shophost.json`. `sync-shopify` copies `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET` and `SCOPES` from the Shopify CLI straight to ShopHost, so the secret never passes through this conversation. Do not run `shopify app env show` yourself: it prints the secret.
 
-Add any other secrets the app reads from `process.env` (look for them in the code) with `$SH secrets set NAME=value`. Ask the user for the values. ShopHost manages `PORT`, `NODE_ENV`, `DATABASE_URL`, `SHOPIFY_APP_URL` and `SHOPHOST_JOB_SECRET`.
+Add any other secrets the app reads from `process.env` (look for them in the code) with `shophost secrets set NAME=value`. Ask the user for the values. ShopHost manages `PORT`, `NODE_ENV`, `DATABASE_URL`, `SHOPIFY_APP_URL` and `SHOPHOST_JOB_SECRET`.
 
 ## Step 5: Point Shopify at the hosted URL and deploy
 
@@ -100,8 +100,8 @@ Add any other secrets the app reads from `process.env` (look for them in the cod
    include_config_on_deploy = true
    ```
    If the config has an `[app_proxy]` section, set its `url` to the hosted URL too.
-2. Deploy the code: `$SH deploy`. The first build takes 2–4 minutes. If it fails, read the log tail it prints, fix the cause (see `references/troubleshooting.md`), and deploy again.
-3. Check that it answers: `curl -s -o /dev/null -w "%{http_code}" <URL>/` should return 200 or 302. If it returns 5xx, run `$SH logs`.
+2. Deploy the code: `shophost deploy`. The first build takes 2–4 minutes. If it fails, read the log tail it prints, fix the cause (see `references/troubleshooting.md`), and deploy again.
+3. Check that it answers: `curl -s -o /dev/null -w "%{http_code}" <URL>/` should return 200 or 302. If it returns 5xx, run `shophost logs`.
 4. Push the Shopify config. **Ask the user first**: this releases a new version of their app on Shopify.
    ```
    shopify app deploy --config production --allow-updates
@@ -115,7 +115,7 @@ The user installs the app once:
    - **A development store in the same organization:** choose **Install app** and pick the store.
    - **A real store:** choose **Distribution**, then **Custom distribution**, then enter the store's `*.myshopify.com` domain. Shopify generates an install link.
 2. The store owner opens the link and approves the access the app requests.
-3. The app opens inside the Shopify admin. If it shows an error, run `$SH logs` and check `references/troubleshooting.md`.
+3. The app opens inside the Shopify admin. If it shows an error, run `shophost logs` and check `references/troubleshooting.md`.
 
 If the user needs the app on more than one store, or wants to sell it on the App Store, tell them that is public distribution and needs Shopify's app review; ShopHost hosting stays the same.
 
@@ -124,12 +124,12 @@ If the user needs the app on more than one store, or wants to sell it on the App
 When `.shophost.json` (or the older `.vibelift.json`) exists:
 
 1. Run the preflight checks in Step 2. They are quick, and they catch the usual cause of a broken redeploy: a schema change without a migration.
-2. `$SH deploy`.
+2. `shophost deploy`.
 3. If `shopify.app.toml` changed since the last deploy (scopes, webhooks) or anything under `extensions/` changed, copy those changes into `shopify.app.production.toml`. Then run `shopify app deploy --config production --allow-updates`, after asking. New scopes require the merchant to approve them when they next open the app.
 
 ## Scheduled jobs and background work
 
-ShopHost apps sleep when idle, so in-app timers (`setInterval`, `node-cron`) are unreliable. If the app needs anything on a clock (review-request emails, expiring loyalty points, a nightly supplier import, a weekly report) or does work that takes longer than about 20 seconds, read `references/scheduled-jobs.md` and follow it: list the jobs in `shophost.jobs.json`, write one secret-checked route per job, deploy, then run each job once with `$SH jobs run <name>`.
+ShopHost apps sleep when idle, so in-app timers (`setInterval`, `node-cron`) are unreliable. If the app needs anything on a clock (review-request emails, expiring loyalty points, a nightly supplier import, a weekly report) or does work that takes longer than about 20 seconds, read `references/scheduled-jobs.md` and follow it: list the jobs in `shophost.jobs.json`, write one secret-checked route per job, deploy, then run each job once with `shophost jobs run <name>`.
 
 During the preflight, search the code for `setInterval(`, `node-cron`, `cron.schedule` and `setTimeout(` with long delays. If you find timers doing real work, tell the user they won't run reliably and offer to convert them to scheduled jobs.
 
@@ -137,15 +137,15 @@ During the preflight, search the code for `setInterval(`, `node-cron`, `cron.sch
 
 | User asks | Run |
 | --- | --- |
-| Is it up? Where is it? | `$SH status` |
-| Why is it broken? | `$SH logs`, then `references/troubleshooting.md` |
+| Is it up? Where is it? | `shophost status` |
+| Why is it broken? | `shophost logs`, then `references/troubleshooting.md` |
 | Run this every hour / every night / on Mondays | `references/scheduled-jobs.md` |
-| Did my scheduled job run? | `$SH jobs`; run one now with `$SH jobs run <name>` |
-| Add an API key for another service | `$SH secrets set NAME=value`, then `$SH deploy` |
-| Download my data / back up the database | `$SH db pull` (a SQLite file the user owns; nothing ties them to ShopHost) |
-| Load data into the hosted app | Confirm first: `$SH db push <file.sqlite> --yes` replaces the live database, keeps a backup on the volume, and restarts the app |
+| Did my scheduled job run? | `shophost jobs`; run one now with `shophost jobs run <name>` |
+| Add an API key for another service | `shophost secrets set NAME=value`, then `shophost deploy` |
+| Download my data / back up the database | `shophost db pull` (a SQLite file the user owns; nothing ties them to ShopHost) |
+| Load data into the hosted app | Confirm first: `shophost db push <file.sqlite> --yes` replaces the live database, keeps a backup on the volume, and restarts the app |
 | Moving an app off Gadget | Use the `migrate-from-gadget` skill |
-| Delete the hosted app | Confirm with the user; it deletes the database too. Offer `$SH db pull` first. Then `$SH destroy --yes` |
+| Delete the hosted app | Confirm with the user; it deletes the database too. Offer `shophost db pull` first. Then `shophost destroy --yes` |
 
 ## Report back
 

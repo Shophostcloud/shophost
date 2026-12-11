@@ -37,6 +37,7 @@ Apps sleep when nobody is using them and wake in under a second. For work that h
 
 - An app made from the Shopify CLI template (React Router or Remix), using npm and SQLite. Other setups aren't supported yet; Claude will tell you.
 - Node 20 or later and the Shopify CLI (`npm install -g @shopify/cli@latest`).
+- The ShopHost CLI, the `shophost` command. It is a separate package; setup steps are at https://www.npmjs.com/package/shophost.
 - A ShopHost account: install the ShopHost app in your Shopify admin and choose a plan. In the app, **Create key** gives you the key Claude asks for when you log in.
 
 ## Your data
@@ -48,13 +49,13 @@ Apps sleep when nobody is using them and wake in under a second. For work that h
 - **Where it runs:** each app runs in its own container with its own database volume.
   - Logs have Shopify tokens and signatures removed before anyone sees them.
 - **Scheduled jobs:** if your app has them, ShopHost sends requests to your app's own address at the times you set. Nothing else is called.
-- **Network:** the bundled CLI talks only to the ShopHost API (`https://api.shophost.cloud`) and runs the Shopify CLI on your machine. Your key is saved in `~/.config/shophost/config.json`, readable only by you.
+- **Network:** the ShopHost CLI talks only to the ShopHost API (`https://api.shophost.cloud`) and runs the Shopify CLI on your machine. Your key is saved in `~/.config/shophost/config.json`, readable only by you.
 - **No lock-in:** your code stays standard Shopify template code in your own folder.
   - `shophost db pull` downloads your database whenever you want.
 
 ## Commands
 
-Claude runs these for you; they're listed here so you know what's happening. The CLI is `skills/deploy-shopify-app/scripts/shophost.mjs`.
+Claude runs these for you; they're listed here so you know what's happening. The CLI is the `shophost` command, a separate package: see https://www.npmjs.com/package/shophost.
 
 | Command | What it does |
 | --- | --- |
