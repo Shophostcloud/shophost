@@ -38,9 +38,9 @@ Find the symptom, apply the fix, redeploy with `shophost deploy`. Runtime errors
 
 | Message | Fix |
 | --- | --- |
-| `not logged in` / `invalid or missing token` | `shophost login` (SKILL.md Step 0) |
+| `not logged in` / `invalid or missing token` | `shophost signup` for a new account, or `shophost login` with an existing key (SKILL.md Step 0) |
 | `could not reach ShopHost` | Check the network; `SHOPHOST_API` overrides the API address |
-| `your account has no active plan` / `your plan includes N apps` | The user chooses or changes their plan in the ShopHost app in their Shopify admin, or deletes an app they no longer need (`shophost destroy`, after offering `db pull`) |
+| `your account has no active plan` / `your plan includes N apps` | The user chooses or changes their plan: `shophost billing` prints the link (accounts from the Shopify App Store use the ShopHost app in their Shopify admin), or deletes an app they no longer need (`shophost destroy`, after offering `db pull`) |
 | `this app is paused because your plan ended` | The plan lapsed more than 7 days ago. The app's data is kept; it starts again by itself once the user picks a plan that covers it in the ShopHost app in their Shopify admin |
 | `shophost.jobs.json ...` in the deploy log | The jobs file has a mistake; the message says which. Fix it (see `scheduled-jobs.md`) and deploy |
 | A job run failed with `the app answered HTTP 403` | The route's secret check is wrong, or `SHOPHOST_JOB_SECRET` was read at build time. Compare with the route in `scheduled-jobs.md` and read it from `process.env` at request time |

@@ -38,7 +38,7 @@ Apps sleep when nobody is using them and wake in under a second. For work that h
 - An app made from the Shopify CLI template (React Router or Remix), using npm and SQLite. Other setups aren't supported yet; Claude will tell you.
 - Node 20 or later and the Shopify CLI (`npm install -g @shopify/cli@latest`).
 - The ShopHost CLI, the `shophost` command. It is a separate package; setup steps are at https://www.npmjs.com/package/shophost.
-- A ShopHost account: install the ShopHost app in your Shopify admin and choose a plan. In the app, **Create key** gives you the key Claude asks for when you log in.
+- A ShopHost account. Claude gives you a link when you first deploy: you choose a plan, start the 14-day free trial with a card, and you're logged in. Payment is handled by Stripe.
 
 ## Your data
 
@@ -59,7 +59,8 @@ Claude runs these for you; they're listed here so you know what's happening. The
 
 | Command | What it does |
 | --- | --- |
-| `login`, `whoami` | Connect to your ShopHost account |
+| `signup`, `login`, `whoami` | Create or connect to your ShopHost account |
+| `billing` | A link to change plan or card, or to cancel |
 | `create <name>` | Create hosting for the app in this folder |
 | `secrets sync-shopify`, `secrets set` | Store credentials (values are never printed) |
 | `deploy` | Upload, build and release |
