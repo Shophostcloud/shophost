@@ -19,6 +19,6 @@
   "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://github.com/mauinewyork/shophost#readme",
   "supportUrl": "https://github.com/mauinewyork/shophost/issues",
-  "privacyPolicyUrl": "https://vl-vibelift-admin-5472.fly.dev/privacy",
-  "termsOfServiceUrl": "https://vl-vibelift-admin-5472.fly.dev/terms"
+  "privacyPolicyUrl": "https://app.shophost.cloud/privacy",
+  "termsOfServiceUrl": "https://app.shophost.cloud/terms"
 }

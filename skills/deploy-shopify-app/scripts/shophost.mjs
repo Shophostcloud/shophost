@@ -29,7 +29,7 @@ const CONFIG_DIR_SET = process.env.SHOPHOST_CONFIG_DIR || process.env.VIBELIFT_C
 const CONFIG_DIR = CONFIG_DIR_SET || join(homedir(), ".config", "shophost");
 const CONFIG_FILE = join(CONFIG_DIR, "config.json");
 const LINK_FILE = ".shophost.json";
-const DEFAULT_API = "https://shophost-api-ed30.fly.dev";
+const DEFAULT_API = "https://api.shophost.cloud";
 
 // Never uploaded: dependencies, build output, local databases and anything that holds secrets.
 const EXCLUDES = [

@@ -48,7 +48,7 @@ Apps sleep when nobody is using them and wake in under a second. For work that h
 - **Where it runs:** each app runs in its own container with its own database volume.
   - Logs have Shopify tokens and signatures removed before anyone sees them.
 - **Scheduled jobs:** if your app has them, ShopHost sends requests to your app's own address at the times you set. Nothing else is called.
-- **Network:** the bundled CLI talks only to the ShopHost API (`https://shophost-api-ed30.fly.dev`) and runs the Shopify CLI on your machine. Your key is saved in `~/.config/shophost/config.json`, readable only by you.
+- **Network:** the bundled CLI talks only to the ShopHost API (`https://api.shophost.cloud`) and runs the Shopify CLI on your machine. Your key is saved in `~/.config/shophost/config.json`, readable only by you.
 - **No lock-in:** your code stays standard Shopify template code in your own folder.
   - `shophost db pull` downloads your database whenever you want.
 
@@ -71,7 +71,7 @@ Claude runs these for you; they're listed here so you know what's happening. The
 
 Open an issue at https://github.com/mauinewyork/shophost/issues.
 
-[Privacy policy](https://vl-vibelift-admin-5472.fly.dev/privacy) · [Terms of service](https://vl-vibelift-admin-5472.fly.dev/terms)
+[Privacy policy](https://app.shophost.cloud/privacy) · [Terms of service](https://app.shophost.cloud/terms)
 
 ## License
 
