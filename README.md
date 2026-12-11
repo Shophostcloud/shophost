@@ -55,7 +55,7 @@ Apps sleep when nobody is using them and wake in under a second. For work that h
 
 ## Commands
 
-Claude runs these for you; they're listed here so you know what's happening. The CLI is the `shophost` command, a separate package: see https://www.npmjs.com/package/shophost.
+Claude runs these for you; they're listed here so you know what's happening. The CLI is the `shophost` command, a separate package: see https://www.npmjs.com/package/shophost. Its full source is public at https://github.com/shophostcloud/shophost-cli.
 
 | Command | What it does |
 | --- | --- |
