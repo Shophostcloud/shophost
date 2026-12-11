@@ -14,11 +14,11 @@
     "scheduled-jobs"
   ],
   "license": "MIT",
-  "homepage": "https://github.com/mauinewyork/shophost#readme",
-  "repository": "https://github.com/mauinewyork/shophost",
+  "homepage": "https://github.com/shophostcloud/shophost#readme",
+  "repository": "https://github.com/shophostcloud/shophost",
   "icon": "./.claude-plugin/icon.png",
-  "documentationUrl": "https://github.com/mauinewyork/shophost#readme",
-  "supportUrl": "https://github.com/mauinewyork/shophost/issues",
+  "documentationUrl": "https://github.com/shophostcloud/shophost#readme",
+  "supportUrl": "https://github.com/shophostcloud/shophost/issues",
   "privacyPolicyUrl": "https://app.shophost.cloud/privacy",
   "termsOfServiceUrl": "https://app.shophost.cloud/terms"
 }

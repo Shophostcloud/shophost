@@ -5,7 +5,7 @@ Put the Shopify apps you build with Claude online. Say "deploy my app" in a Shop
 ## Install
 
 ```
-/plugin marketplace add mauinewyork/shophost
+/plugin marketplace add shophostcloud/shophost
 /plugin install shophost@shophost
 ```
 
@@ -69,7 +69,7 @@ Claude runs these for you; they're listed here so you know what's happening. The
 
 ## Support
 
-Open an issue at https://github.com/mauinewyork/shophost/issues.
+Open an issue at https://github.com/shophostcloud/shophost/issues.
 
 [Privacy policy](https://app.shophost.cloud/privacy) · [Terms of service](https://app.shophost.cloud/terms)
 
