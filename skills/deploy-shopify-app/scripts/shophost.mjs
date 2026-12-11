@@ -1,20 +1,22 @@
 #!/usr/bin/env node
-// Vibelift CLI: deploys a Shopify app to Vibelift. Zero dependencies; needs Node 20+ and `tar`.
+// ShopHost CLI: deploys a Shopify app to ShopHost. Zero dependencies; needs Node 20+ and `tar`.
 //
-//   vibelift login [--token T] [--api URL]   save credentials (prompts for the token if not given)
-//   vibelift whoami
-//   vibelift apps                              list your apps
-//   vibelift create <name> [--region ams]      create hosting, link this folder (.vibelift.json)
-//   vibelift link <slug>                        link this folder to an existing app
-//   vibelift status                             app URL, secrets, last deploy
-//   vibelift secrets sync-shopify [--config production]
+//   shophost login [--token T] [--api URL]   save credentials (prompts for the token if not given)
+//   shophost whoami
+//   shophost apps                              list your apps
+//   shophost create <name> [--region ams]      create hosting, link this folder (.shophost.json)
+//   shophost link <slug>                        link this folder to an existing app
+//   shophost status                             app URL, secrets, last deploy
+//   shophost secrets sync-shopify [--config production]
 //                                               copy API key, secret and scopes from the Shopify CLI
-//   vibelift secrets set NAME=value ...         set other secrets (values are never printed)
-//   vibelift deploy [--no-wait]                 upload this folder and build it
-//   vibelift logs                               recent runtime logs
-//   vibelift db pull [file]                      download a snapshot of the app's database
-//   vibelift db push <file> --yes                replace the app's database (current one is backed up)
-//   vibelift destroy --yes                      delete the hosted app and its data
+//   shophost secrets set NAME=value ...         set other secrets (values are never printed)
+//   shophost deploy [--no-wait]                 upload this folder and build it
+//   shophost logs                               recent runtime logs
+//   shophost jobs                               scheduled jobs (from shophost.jobs.json) and recent runs
+//   shophost jobs run <name>                    run a scheduled job now and wait for the result
+//   shophost db pull [file]                      download a snapshot of the app's database
+//   shophost db push <file> --yes                replace the app's database (current one is backed up)
+//   shophost destroy --yes                      delete the hosted app and its data
 //
 // Add --json to any command for machine-readable output.
 import { spawnSync } from "node:child_process";
@@ -23,17 +25,18 @@ import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
-const CONFIG_DIR = process.env.VIBELIFT_CONFIG_DIR || join(homedir(), ".config", "vibelift");
+const CONFIG_DIR_SET = process.env.SHOPHOST_CONFIG_DIR || process.env.VIBELIFT_CONFIG_DIR;
+const CONFIG_DIR = CONFIG_DIR_SET || join(homedir(), ".config", "shophost");
 const CONFIG_FILE = join(CONFIG_DIR, "config.json");
-const LINK_FILE = ".vibelift.json";
+const LINK_FILE = ".shophost.json";
 const DEFAULT_API = "https://shophost-api-ed30.fly.dev";
 
 // Never uploaded: dependencies, build output, local databases and anything that holds secrets.
 const EXCLUDES = [
   "node_modules", ".git", "build", ".cache", ".shopify", ".react-router", ".DS_Store",
   ".env", ".env.*", "*.sqlite", "*.sqlite-journal", "*.sqlite-wal", "*.sqlite-shm", "*.db",
-  "Dockerfile.vibelift", "fly.vibelift.toml", ".vibelift-start.sh", LINK_FILE,
-  "Dockerfile.shophost", "fly.shophost.toml", ".shophost.json",
+  "Dockerfile.shophost", "fly.shophost.toml", ".shophost-start.sh", LINK_FILE,
+  "Dockerfile.vibelift", "fly.vibelift.toml", ".vibelift-start.sh", ".vibelift.json",
 ];
 
 // ---------- arg parsing ----------
@@ -64,21 +67,22 @@ function die(msg, hint, code = 1) {
 }
 
 // ---------- config ----------
-// The product was called ShopHost before; read its config, link file and variables too.
-const LEGACY_CONFIG_FILE = join(homedir(), ".config", "shophost", "config.json");
-const LEGACY_LINK_FILE = ".shophost.json";
+// The product was called Vibelift for a while; read its config, link file and variables too.
+const LEGACY_CONFIG_FILE = join(homedir(), ".config", "vibelift", "config.json");
+const LEGACY_LINK_FILE = ".vibelift.json";
+const mtime = (p) => (existsSync(p) ? statSync(p).mtimeMs : 0);
 
 function loadConfig() {
   const env = {
-    api: process.env.VIBELIFT_API || process.env.SHOPHOST_API,
-    token: process.env.VIBELIFT_TOKEN || process.env.SHOPHOST_TOKEN,
+    api: process.env.SHOPHOST_API || process.env.VIBELIFT_API,
+    token: process.env.SHOPHOST_TOKEN || process.env.VIBELIFT_TOKEN,
   };
   let file = {};
-  if (existsSync(CONFIG_FILE)) file = JSON.parse(readFileSync(CONFIG_FILE, "utf8"));
-  else if (!process.env.VIBELIFT_CONFIG_DIR && existsSync(LEGACY_CONFIG_FILE)) {
+  // A Vibelift login can be newer than one left from the first ShopHost days: the newer file wins.
+  if (!CONFIG_DIR_SET && mtime(LEGACY_CONFIG_FILE) > mtime(CONFIG_FILE)) {
     file = JSON.parse(readFileSync(LEGACY_CONFIG_FILE, "utf8"));
     saveConfig(file); // carry the login over to the new location
-  }
+  } else if (existsSync(CONFIG_FILE)) file = JSON.parse(readFileSync(CONFIG_FILE, "utf8"));
   return { api: env.api || file.api || DEFAULT_API, token: env.token || file.token };
 }
 function saveConfig(c) {
@@ -89,7 +93,7 @@ function loadLink() {
   const p = join(cwd, LINK_FILE);
   const legacy = join(cwd, LEGACY_LINK_FILE);
   if (!existsSync(p) && existsSync(legacy)) renameSync(legacy, p);
-  if (!existsSync(p)) die("this folder is not linked to a Vibelift app", "Run `vibelift create <name>` or `vibelift link <slug>` first.");
+  if (!existsSync(p)) die("this folder is not linked to a ShopHost app", "Run `shophost create <name>` or `shophost link <slug>` first.");
   return JSON.parse(readFileSync(p, "utf8"));
 }
 function saveLink(app) {
@@ -99,7 +103,7 @@ function saveLink(app) {
 // ---------- http ----------
 async function api(method, path, { body, raw, contentType } = {}) {
   const { api: base, token } = loadConfig();
-  if (!token) die("not logged in", "Run `vibelift login` with your Vibelift token.");
+  if (!token) die("not logged in", "Run `shophost login` with your ShopHost token.");
   let res;
   try {
     res = await fetch(base + path, {
@@ -112,7 +116,7 @@ async function api(method, path, { body, raw, contentType } = {}) {
       body: body ? JSON.stringify(body) : raw,
     });
   } catch (e) {
-    die(`could not reach Vibelift at ${base}`, e.cause?.code || e.message);
+    die(`could not reach ShopHost at ${base}`, e.cause?.code || e.message);
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) die(data.error || `HTTP ${res.status}`, data.hint);
@@ -124,9 +128,9 @@ async function login() {
   const cfg = loadConfig();
   let token = flags.token;
   if (!token) {
-    if (!process.stdin.isTTY) die("no token given", "Pass --token, or run `vibelift login` in a terminal to be prompted.");
+    if (!process.stdin.isTTY) die("no token given", "Pass --token, or run `shophost login` in a terminal to be prompted.");
     const rl = createInterface({ input: process.stdin, output: process.stdout });
-    token = await new Promise((r) => rl.question("Vibelift token: ", (a) => { rl.close(); r(a.trim()); }));
+    token = await new Promise((r) => rl.question("ShopHost token: ", (a) => { rl.close(); r(a.trim()); }));
   }
   const next = { api: flags.api || cfg.api, token };
   saveConfig(next);
@@ -142,15 +146,15 @@ async function whoami() {
 async function apps() {
   const { apps } = await api("GET", "/v1/apps");
   if (JSON_OUT) return out("", { apps });
-  if (!apps.length) return console.log("No apps yet. Create one with `vibelift create <name>`.");
+  if (!apps.length) return console.log("No apps yet. Create one with `shophost create <name>`.");
   for (const a of apps) console.log(`${a.slug}\t${a.url}\t${a.last_deploy ? a.last_deploy.status : "never deployed"}`);
 }
 
 async function create() {
   const name = pos[1];
-  if (!name) die("usage: vibelift create <name> [--region ams]");
-  if (existsSync(join(cwd, LINK_FILE)) && !flags.force)
-    die("this folder is already linked to a Vibelift app", "Use `vibelift status`, or pass --force to create another.");
+  if (!name) die("usage: shophost create <name> [--region ams]");
+  if ((existsSync(join(cwd, LINK_FILE)) || existsSync(join(cwd, LEGACY_LINK_FILE))) && !flags.force)
+    die("this folder is already linked to a ShopHost app", "Use `shophost status`, or pass --force to create another.");
   const app = await api("POST", "/v1/apps", { body: { name, ...(flags.region ? { region: flags.region } : {}) } });
   saveLink(app);
   out(`Created ${app.slug}\nURL: ${app.url}\nLinked this folder in ${LINK_FILE}.`, app);
@@ -158,7 +162,7 @@ async function create() {
 
 async function link() {
   const slug = pos[1];
-  if (!slug) die("usage: vibelift link <slug>");
+  if (!slug) die("usage: shophost link <slug>");
   const app = await api("GET", `/v1/apps/${encodeURIComponent(slug)}`);
   saveLink(app);
   out(`Linked this folder to ${app.slug} (${app.url}).`, app);
@@ -186,7 +190,7 @@ function runShopify(args) {
 }
 
 // Reads SHOPIFY_API_KEY, SHOPIFY_API_SECRET and SCOPES from the Shopify CLI and sends them
-// straight to Vibelift, so the client secret never appears in the terminal or the chat.
+// straight to ShopHost, so the client secret never appears in the terminal or the chat.
 async function syncShopify() {
   const { slug } = loadLink();
   const args = ["app", "env", "show", "--no-color", "--path", cwd];
@@ -219,7 +223,7 @@ async function secretsSet() {
     if (i < 1) die(`expected NAME=value, got "${kv.slice(0, 20)}"`);
     secrets[kv.slice(0, i)] = kv.slice(i + 1);
   }
-  if (!Object.keys(secrets).length) die("usage: vibelift secrets set NAME=value ...");
+  if (!Object.keys(secrets).length) die("usage: shophost secrets set NAME=value ...");
   const res = await api("PUT", `/v1/apps/${slug}/secrets`, { body: { secrets } });
   out(`Stored ${Object.keys(secrets).join(", ")}. ${res.note}`, res);
 }
@@ -234,7 +238,7 @@ function packSource() {
   if (!existsSync(join(cwd, "package.json"))) die(`no package.json in ${cwd}`, "Run this from the app's root folder.");
   if (!existsSync(join(cwd, "package-lock.json")))
     die("package-lock.json is missing", "Run `npm install` once so the build installs the exact same versions.");
-  const dir = mkdtempSync(join(tmpdir(), "vibelift-"));
+  const dir = mkdtempSync(join(tmpdir(), "shophost-"));
   const file = join(dir, "src.tgz");
   const args = ["-czf", file, ...EXCLUDES.flatMap((e) => ["--exclude", e]), "-C", cwd, "."];
   const r = spawnSync("tar", args, { encoding: "utf8", env: { ...process.env, COPYFILE_DISABLE: "1" } });
@@ -252,7 +256,7 @@ async function deploy() {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-  if (flags["no-wait"]) return out(`Deploy #${d.id} queued. Check it with \`vibelift status\`.`, d);
+  if (flags["no-wait"]) return out(`Deploy #${d.id} queued. Check it with \`shophost status\`.`, d);
 
   if (!JSON_OUT) console.log(`Deploy #${d.id} started. Building (first builds take 2-4 minutes)...`);
   let printed = 0;
@@ -262,8 +266,8 @@ async function deploy() {
     const s = await api("GET", `/v1/deploys/${d.id}`);
     if (!JSON_OUT) {
       const lines = s.log.split("\n");
-      // Print only vibelift lines and the tail of build output, not thousands of npm lines.
-      for (const line of lines.slice(printed, -1)) if (/^\[vibelift\]|error|ERR!|failed/i.test(line)) console.log(line);
+      // Print only the platform's own lines and the tail of build output, not thousands of npm lines.
+      for (const line of lines.slice(printed, -1)) if (/^\[(shophost|vibelift)\]|error|ERR!|failed/i.test(line)) console.log(line);
       printed = Math.max(printed, lines.length - 1);
     }
     if (s.status === "succeeded") return out(`Deployed. Live at ${url}`, { id: d.id, status: s.status, url });
@@ -273,7 +277,7 @@ async function deploy() {
       console.error(`\nDeploy #${d.id} failed. Last lines of the build log:\n${tail}`);
       process.exit(2);
     }
-    if (Date.now() - started > 15 * 60 * 1000) die(`deploy #${d.id} is still running after 15 minutes`, "Check `vibelift status` later.");
+    if (Date.now() - started > 15 * 60 * 1000) die(`deploy #${d.id} is still running after 15 minutes`, "Check `shophost status` later.");
   }
 }
 
@@ -283,12 +287,44 @@ async function logs() {
   out(r.logs, r);
 }
 
+const fmtRun = (r) => `#${r.id} ${r.status}${r.calls > 1 ? ` after ${r.calls} calls` : ""} (${r.finished_at || r.started_at} UTC, ${r.trigger})${r.status === "failed" && r.detail ? `: ${r.detail}` : ""}`;
+
+async function jobsList() {
+  const { slug } = loadLink();
+  const r = await api("GET", `/v1/apps/${slug}/jobs`);
+  if (JSON_OUT) return out("", r);
+  if (!r.jobs.length) return console.log(`No scheduled jobs. Add ${r.file} to the app and deploy.`);
+  for (const j of r.jobs) {
+    console.log(`${j.name.padEnd(24)} ${j.schedule.padEnd(16)} ${j.path}`);
+    console.log(`  last run: ${j.last_run ? fmtRun(j.last_run) : "never"}`);
+  }
+}
+
+async function jobsRun() {
+  const name = pos[2];
+  if (!name) die("usage: shophost jobs run <name>");
+  const { slug } = loadLink();
+  const started = await api("POST", `/v1/apps/${slug}/jobs/${encodeURIComponent(name)}/run`);
+  if (!JSON_OUT) console.log(`Running ${name} (#${started.id})...`);
+  const begun = Date.now();
+  for (;;) {
+    await new Promise((r) => setTimeout(r, flags.fast ? 50 : 2000));
+    const run = await api("GET", `/v1/apps/${slug}/jobs/${started.id}`);
+    if (run.status !== "running") {
+      out(fmtRun(run), run);
+      if (run.status !== "succeeded") process.exit(2);
+      return;
+    }
+    if (Date.now() - begun > 31 * 60 * 1000) die(`${name} is still running after 30 minutes`, "Check it with `shophost jobs`.");
+  }
+}
+
 async function dbPull() {
   const { slug } = loadLink();
   const file = resolve(pos[2] || `${slug}-${new Date().toISOString().slice(0, 10)}.sqlite`);
   if (existsSync(file)) die(`${file} already exists`, "Pass a different file name.");
   const { api: base, token } = loadConfig();
-  if (!token) die("not logged in", "Run `vibelift login` with your Vibelift token.");
+  if (!token) die("not logged in", "Run `shophost login` with your ShopHost token.");
   if (!JSON_OUT) console.log("Taking a snapshot of the live database...");
   const res = await fetch(`${base}/v1/apps/${slug}/database`, { headers: { authorization: `Bearer ${token}` } });
   if (!res.ok) { const d = await res.json().catch(() => ({})); die(d.error || `HTTP ${res.status}`, d.hint); }
@@ -300,7 +336,7 @@ async function dbPull() {
 async function dbPush() {
   const { slug } = loadLink();
   const file = pos[2] && resolve(pos[2]);
-  if (!file || !existsSync(file)) die("usage: vibelift db push <file.sqlite> --yes");
+  if (!file || !existsSync(file)) die("usage: shophost db push <file.sqlite> --yes");
   if (readFileSync(file).subarray(0, 16).toString("latin1") !== "SQLite format 3\0") die(`${file} is not a SQLite database`);
   if (!flags.yes) die(`this replaces the live database of ${slug}`, "The current database is kept as a backup on the volume. Re-run with --yes to confirm.");
   if (!JSON_OUT) console.log("Uploading and swapping the database; the app restarts...");
@@ -313,6 +349,7 @@ async function destroy() {
   if (!flags.yes) die(`this deletes ${slug} and its database permanently`, "Re-run with --yes to confirm.");
   await api("DELETE", `/v1/apps/${slug}`);
   rmSync(join(cwd, LINK_FILE), { force: true });
+  rmSync(join(cwd, LEGACY_LINK_FILE), { force: true });
   out(`Deleted ${slug}.`, { deleted: slug });
 }
 
@@ -321,14 +358,15 @@ const commands = {
   db: () => {
     if (pos[1] === "pull") return dbPull();
     if (pos[1] === "push") return dbPush();
-    die("usage: vibelift db pull [file] | db push <file> --yes");
+    die("usage: shophost db pull [file] | db push <file> --yes");
   },
+  jobs: () => (pos[1] === "run" ? jobsRun() : pos[1] ? die("usage: shophost jobs | jobs run <name>") : jobsList()),
   secrets: () => {
     const sub = pos[1];
     if (sub === "sync-shopify") return syncShopify();
     if (sub === "set") return secretsSet();
     if (sub === "list") return secretsList();
-    die("usage: vibelift secrets sync-shopify|set|list");
+    die("usage: shophost secrets sync-shopify|set|list");
   },
 };
 

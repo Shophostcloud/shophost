@@ -1,7 +1,8 @@
 {
-  "name": "vibelift",
-  "description": "Deploy the Shopify apps you build with Claude to Vibelift: HTTPS hosting, a persistent database, Shopify credentials and config handled for you.",
-  "version": "0.1.0",
+  "name": "shophost",
+  "displayName": "ShopHost",
+  "description": "Deploy the Shopify apps you build with Claude to ShopHost: HTTPS hosting, a persistent database, scheduled jobs, and Shopify credentials and config handled for you.",
+  "version": "0.2.0",
   "author": {
     "name": "Maui Amsterdam"
   },
@@ -9,8 +10,15 @@
     "shopify",
     "hosting",
     "deploy",
-    "shopify-app"
+    "shopify-app",
+    "scheduled-jobs"
   ],
   "license": "MIT",
-  "repository": "https://github.com/mauinewyork/vibelift"
+  "homepage": "https://github.com/mauinewyork/shophost#readme",
+  "repository": "https://github.com/mauinewyork/shophost",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/mauinewyork/shophost#readme",
+  "supportUrl": "https://github.com/mauinewyork/shophost/issues",
+  "privacyPolicyUrl": "https://vl-vibelift-admin-5472.fly.dev/privacy",
+  "termsOfServiceUrl": "https://vl-vibelift-admin-5472.fly.dev/terms"
 }

@@ -41,7 +41,7 @@ model Part {
 | `enum` | `String` | Multi-select (`acceptMultipleSelections`) → `Json` array. Check the option list in code |
 | `richText` | `String` | Gadget stores `{ markdown }`; keep the markdown |
 | `file` | `String` (a URL) | **Gadget-hosted files disappear on March 31, 2027.** Download each one during the export and upload it to Shopify Files (`stagedUploadsCreate` then `fileCreate`), or another store, and save the new URL |
-| `encryptedString` | `String` | Gadget encrypted it at rest. If it holds a credential, ask whether it should become a Vibelift secret instead |
+| `encryptedString` | `String` | Gadget encrypted it at rest. If it holds a credential, ask whether it should become a ShopHost secret instead |
 | `password` | `String` (a hash) | Only relevant for non-Shopify user logins; see "Not covered" |
 | `belongsTo` | `<name>Id String` + `@relation` | To `shopifyShop`: becomes `shop String` (the myshopify domain) |
 | `hasMany`, `hasOne` | The relation's other side | |
@@ -88,11 +88,11 @@ export function listWidgets(shop: string) {
 | `onSuccess` (runs after the transaction) | Code after the Prisma write, in the same function |
 | `api.<model>.findMany({ filter, sort, first })` inside actions | `prisma.<model>.findMany({ where, orderBy, take })` |
 | `api.<globalAction>(params)` | A plain function call |
-| `logger.info({ x }, "message")` | `console.log("message", { x })` (shows in `vibelift logs`) |
-| `config.MY_KEY` | `process.env.MY_KEY`, set with `vibelift secrets set MY_KEY=...` |
-| `api.enqueue(action, input)` | Call it inline if it finishes in under about 20 seconds; otherwise stop (no queue yet) |
-| `options.triggers.scheduler` | Not supported yet; see SKILL.md Phase 2 |
-| `emails.sendMail(...)` | No built-in mailer. Use an email API (Resend, Postmark) with its key as a Vibelift secret |
+| `logger.info({ x }, "message")` | `console.log("message", { x })` (shows in `shophost logs`) |
+| `config.MY_KEY` | `process.env.MY_KEY`, set with `shophost secrets set MY_KEY=...` |
+| `api.enqueue(action, input)` | Call it inline if it finishes in under about 20 seconds; otherwise use the work-queue pattern in `deploy-shopify-app/references/scheduled-jobs.md` |
+| `options.triggers.scheduler` | A ShopHost scheduled job: an entry in `shophost.jobs.json` and a route (see `deploy-shopify-app/references/scheduled-jobs.md`). Convert the schedule to cron in UTC |
+| `emails.sendMail(...)` | No built-in mailer. Use an email API (Resend, Postmark) with its key as a ShopHost secret |
 | Model `run` transactions | `prisma.$transaction(async (tx) => { ... })` |
 
 ## Shopify install, uninstall and webhooks

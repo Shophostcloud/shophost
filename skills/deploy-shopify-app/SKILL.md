@@ -1,29 +1,29 @@
 ---
 name: deploy-shopify-app
-description: Deploy a Shopify app to Vibelift so it runs on the internet with a stable HTTPS URL. Use when the user wants to deploy, host, publish, launch, ship, put online or redeploy a Shopify app they built (the Shopify CLI React Router or Remix template), or asks for its hosting status, logs, secrets or environment variables. Handles the production app config, Shopify credentials, the database, the build and the Shopify config push.
+description: Deploy a Shopify app to ShopHost so it runs on the internet with a stable HTTPS URL. Use when the user wants to deploy, host, publish, launch, ship, put online or redeploy a Shopify app they built (the Shopify CLI React Router or Remix template), or asks for its hosting status, logs, secrets or environment variables. Handles the production app config, Shopify credentials, the database, the build and the Shopify config push.
 ---
 
-# Deploy a Shopify app to Vibelift
+# Deploy a Shopify app to ShopHost
 
-Vibelift runs the merchant's Shopify app for them: a container with an HTTPS URL, a persistent SQLite database at `/data`, and the Shopify credentials stored as secrets. Your job is to get the app from this folder to a working install on the merchant's store, and to fix the things that usually break on the way.
+ShopHost runs the merchant's Shopify app for them: a container with an HTTPS URL, a persistent SQLite database at `/data`, and the Shopify credentials stored as secrets. Your job is to get the app from this folder to a working install on the merchant's store, and to fix the things that usually break on the way.
 
 The user is often a merchant, not a developer. Explain each step in one plain sentence, ask before you change their code or touch their live store, and never paste secrets into the chat.
 
 ## The CLI
 
-Every Vibelift action goes through the bundled CLI, `scripts/vibelift.mjs` in this skill's base directory. This file writes it as `$SH`; always type the full command instead, such as `node "<base directory>/scripts/vibelift.mjs" whoami`. Don't store it in a shell variable: zsh, the macOS default, doesn't split `SH="node ..."` into words and the command fails.
+Every ShopHost action goes through the bundled CLI, `scripts/shophost.mjs` in this skill's base directory. This file writes it as `$SH`; always type the full command instead, such as `node "<base directory>/scripts/shophost.mjs" whoami`. Don't store it in a shell variable: zsh, the macOS default, doesn't split `SH="node ..."` into words and the command fails.
 
 Run it from the app's root folder. Add `--json` when you need to parse the output. `--help` lists the commands.
 
 ## Step 0: Check the tools
 
 1. `node --version` must be 20 or later. `shopify version` must work; if not: `npm install -g @shopify/cli@latest`.
-2. `$SH whoami`. If it says "not logged in", the user needs a Vibelift key. They get it from the **Vibelift app in their Shopify admin**: install it (that is how they sign up and choose a plan), open it, and click **Create key** under "Connect Claude Code". Creating a new key stops the old one working. Ask them to run `node <path>/scripts/vibelift.mjs login` in their own terminal, where it prompts for the token. If they prefer, they can paste it and you run `$SH login --token <token>`; tell them it will then appear in this conversation.
+2. `$SH whoami`. If it says "not logged in", the user needs a ShopHost key. They get it from the **ShopHost app in their Shopify admin**: install it (that is how they sign up and choose a plan), open it, and click **Create key** under "Connect Claude Code". Creating a new key stops the old one working. Ask them to run `node <path>/scripts/shophost.mjs login` in their own terminal, where it prompts for the token. If they prefer, they can paste it and you run `$SH login --token <token>`; tell them it will then appear in this conversation.
 3. Check the Shopify CLI is logged in by running `shopify app info --no-input`. If it reports a login problem, ask the user to run `shopify app info` in their own terminal, from the app folder, and approve the browser prompt. `! shopify auth login` inside Claude Code often doesn't stick, because the CLI later asks for a fresh device login it can't complete without a terminal.
 
 ## Step 1: Recognize the app
 
-Read `package.json`, `shopify.app*.toml` and `prisma/schema.prisma`. Vibelift currently supports:
+Read `package.json`, `shopify.app*.toml` and `prisma/schema.prisma`. ShopHost currently supports:
 
 | Requirement | How to check | If missing |
 | --- | --- | --- |
@@ -32,20 +32,20 @@ Read `package.json`, `shopify.app*.toml` and `prisma/schema.prisma`. Vibelift cu
 | npm lockfile | `package-lock.json` exists | If yarn or pnpm is used, stop and explain; if no lockfile, run `npm install` |
 | SQLite or no database | `provider = "sqlite"` in the Prisma datasource | Postgres or MySQL: stop, not supported yet |
 
-If `.vibelift.json` exists, this folder is already deployed: jump to **Redeploy**.
+If `.shophost.json` exists (or `.vibelift.json`, its older name, which the CLI renames by itself), this folder is already deployed: jump to **Redeploy**.
 
 ## Step 2: Preflight (first deploy and every redeploy)
 
 Run these checks, then tell the user what you found in a short list. Fix problems only after the user agrees.
 
-1. **Database location.** Hosted apps keep their database at `/data/app.sqlite` (Vibelift sets `DATABASE_URL`). If the datasource in `prisma/schema.prisma` has a hard-coded `url = "file:dev.sqlite"`, change it to `url = env("DATABASE_URL")`. Then add `DATABASE_URL="file:dev.sqlite"` to `.env`, creating it if needed, so local development keeps using the same file. Make sure `.env` is in `.gitignore`. Without this change, every deploy wipes the app's data.
+1. **Database location.** Hosted apps keep their database at `/data/app.sqlite` (ShopHost sets `DATABASE_URL`). If the datasource in `prisma/schema.prisma` has a hard-coded `url = "file:dev.sqlite"`, change it to `url = env("DATABASE_URL")`. Then add `DATABASE_URL="file:dev.sqlite"` to `.env`, creating it if needed, so local development keeps using the same file. Make sure `.env` is in `.gitignore`. Without this change, every deploy wipes the app's data.
 2. **Migrations match the schema.** Apps edited with `prisma db push` often have tables with no migration, and they crash in production. Check:
    ```
-   rm -f /tmp/vibelift-check.sqlite
-   DATABASE_URL=file:/tmp/vibelift-check.sqlite npx prisma migrate deploy
-   npx prisma migrate diff --from-url file:/tmp/vibelift-check.sqlite --to-schema-datamodel prisma/schema.prisma --exit-code
+   rm -f /tmp/shophost-check.sqlite
+   DATABASE_URL=file:/tmp/shophost-check.sqlite npx prisma migrate deploy
+   npx prisma migrate diff --from-url file:/tmp/shophost-check.sqlite --to-schema-datamodel prisma/schema.prisma --exit-code
    ```
-   Exit code 0 means they match. Exit code 2 means a migration is missing: create it with `npx prisma migrate dev --name vibelift_sync --create-only`, review the SQL it wrote, and tell the user what it adds.
+   Exit code 0 means they match. Exit code 2 means a migration is missing: create it with `npx prisma migrate dev --name shophost_sync --create-only`, review the SQL it wrote, and tell the user what it adds.
 3. **It builds.** Run `npm run build`. Fix errors before going on; the platform build runs the same command.
 4. **No secrets in the code.** Search the source (not `node_modules`, `.env` or `build`) for `shpss_`, `shpat_`, `shpca_`, `shppa_` and for literal values next to `apiSecretKey` or `accessToken`. Move any you find to a secret (`$SH secrets set NAME=value`, then read `process.env.NAME`). Warn the user to rotate a leaked Shopify secret in the Dev Dashboard.
 5. **Security check.** It needs the production app, so on a first deploy run it right after Step 3:
@@ -82,13 +82,13 @@ $SH create "<app name>" --region <ams|iad|lhr|syd|...>
 $SH secrets sync-shopify --config production
 ```
 
-Pick the region closest to the merchant; it defaults to `ams`. `create` prints the app's URL and writes `.vibelift.json`. `sync-shopify` copies `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET` and `SCOPES` from the Shopify CLI straight to Vibelift, so the secret never passes through this conversation. Do not run `shopify app env show` yourself: it prints the secret.
+Pick the region closest to the merchant; it defaults to `ams`. `create` prints the app's URL and writes `.shophost.json`. `sync-shopify` copies `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET` and `SCOPES` from the Shopify CLI straight to ShopHost, so the secret never passes through this conversation. Do not run `shopify app env show` yourself: it prints the secret.
 
-Add any other secrets the app reads from `process.env` (look for them in the code) with `$SH secrets set NAME=value`. Ask the user for the values. Vibelift manages `PORT`, `NODE_ENV`, `DATABASE_URL` and `SHOPIFY_APP_URL`.
+Add any other secrets the app reads from `process.env` (look for them in the code) with `$SH secrets set NAME=value`. Ask the user for the values. ShopHost manages `PORT`, `NODE_ENV`, `DATABASE_URL`, `SHOPIFY_APP_URL` and `SHOPHOST_JOB_SECRET`.
 
 ## Step 5: Point Shopify at the hosted URL and deploy
 
-1. In `shopify.app.production.toml`, set these values, using the URL from `.vibelift.json`:
+1. In `shopify.app.production.toml`, set these values, using the URL from `.shophost.json`:
    ```toml
    application_url = "<URL>"
 
@@ -117,15 +117,21 @@ The user installs the app once:
 2. The store owner opens the link and approves the access the app requests.
 3. The app opens inside the Shopify admin. If it shows an error, run `$SH logs` and check `references/troubleshooting.md`.
 
-If the user needs the app on more than one store, or wants to sell it on the App Store, tell them that is public distribution and needs Shopify's app review; Vibelift hosting stays the same.
+If the user needs the app on more than one store, or wants to sell it on the App Store, tell them that is public distribution and needs Shopify's app review; ShopHost hosting stays the same.
 
 ## Redeploy
 
-When `.vibelift.json` exists:
+When `.shophost.json` (or the older `.vibelift.json`) exists:
 
 1. Run the preflight checks in Step 2. They are quick, and they catch the usual cause of a broken redeploy: a schema change without a migration.
 2. `$SH deploy`.
 3. If `shopify.app.toml` changed since the last deploy (scopes, webhooks) or anything under `extensions/` changed, copy those changes into `shopify.app.production.toml`. Then run `shopify app deploy --config production --allow-updates`, after asking. New scopes require the merchant to approve them when they next open the app.
+
+## Scheduled jobs and background work
+
+ShopHost apps sleep when idle, so in-app timers (`setInterval`, `node-cron`) are unreliable. If the app needs anything on a clock (review-request emails, expiring loyalty points, a nightly supplier import, a weekly report) or does work that takes longer than about 20 seconds, read `references/scheduled-jobs.md` and follow it: list the jobs in `shophost.jobs.json`, write one secret-checked route per job, deploy, then run each job once with `$SH jobs run <name>`.
+
+During the preflight, search the code for `setInterval(`, `node-cron`, `cron.schedule` and `setTimeout(` with long delays. If you find timers doing real work, tell the user they won't run reliably and offer to convert them to scheduled jobs.
 
 ## Other requests
 
@@ -133,8 +139,10 @@ When `.vibelift.json` exists:
 | --- | --- |
 | Is it up? Where is it? | `$SH status` |
 | Why is it broken? | `$SH logs`, then `references/troubleshooting.md` |
+| Run this every hour / every night / on Mondays | `references/scheduled-jobs.md` |
+| Did my scheduled job run? | `$SH jobs`; run one now with `$SH jobs run <name>` |
 | Add an API key for another service | `$SH secrets set NAME=value`, then `$SH deploy` |
-| Download my data / back up the database | `$SH db pull` (a SQLite file the user owns; nothing ties them to Vibelift) |
+| Download my data / back up the database | `$SH db pull` (a SQLite file the user owns; nothing ties them to ShopHost) |
 | Load data into the hosted app | Confirm first: `$SH db push <file.sqlite> --yes` replaces the live database, keeps a backup on the volume, and restarts the app |
 | Moving an app off Gadget | Use the `migrate-from-gadget` skill |
 | Delete the hosted app | Confirm with the user; it deletes the database too. Offer `$SH db pull` first. Then `$SH destroy --yes` |

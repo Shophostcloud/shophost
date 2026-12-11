@@ -1,12 +1,12 @@
-# Vibelift for Claude Code
+# ShopHost for Claude Code
 
-Put the Shopify apps you build with Claude online. Say "deploy my app" in a Shopify app folder and Claude checks the app, sets up its production Shopify config, stores its credentials, and runs it on Vibelift with HTTPS and a persistent database. You don't need Vercel, DigitalOcean or a server of your own.
+Put the Shopify apps you build with Claude online. Say "deploy my app" in a Shopify app folder and Claude checks the app, sets up its production Shopify config, stores its credentials, and runs it on ShopHost with HTTPS and a persistent database. You don't need Vercel, DigitalOcean or a server of your own.
 
 ## Install
 
 ```
-/plugin marketplace add mauinewyork/vibelift
-/plugin install vibelift@vibelift
+/plugin marketplace add mauinewyork/shophost
+/plugin install shophost@shophost
 ```
 
 ## What it does
@@ -22,40 +22,56 @@ Before every deploy, Claude runs a preflight:
 
 Claude asks before it changes your code or releases a new version of your app on Shopify.
 
+## Things to try
+
+- "Deploy this app to ShopHost and install it on my store."
+- "Every morning at 7, email me yesterday's orders that are still unfulfilled." Claude adds a scheduled job, and ShopHost wakes the app to run it.
+- "My app shows an error in the Shopify admin. Find out why and fix it."
+- "Download a copy of my app's database."
+
+## Scheduled jobs
+
+Apps sleep when nobody is using them and wake in under a second. For work that has to happen on a clock, the app lists its jobs in `shophost.jobs.json` and ShopHost calls them on schedule, signed with a secret only your app knows. Long jobs run as a series of short calls, up to 30 minutes per run.
+
 ## Requirements
 
 - An app made from the Shopify CLI template (React Router or Remix), using npm and SQLite. Other setups aren't supported yet; Claude will tell you.
 - Node 20 or later and the Shopify CLI (`npm install -g @shopify/cli@latest`).
-- A Vibelift account: install the Vibelift app in your Shopify admin and choose a plan. In the app, **Create key** gives you the key Claude asks for when you log in.
+- A ShopHost account: install the ShopHost app in your Shopify admin and choose a plan. In the app, **Create key** gives you the key Claude asks for when you log in.
 
 ## Your data
 
-- **What leaves your machine:** a compressed copy of your app's source code, uploaded to Vibelift to build it.
+- **What leaves your machine:** a compressed copy of your app's source code, uploaded to ShopHost to build it.
   - Never included: `node_modules`, build output, `.git`, local databases and `.env` files.
-- **Credentials:** your Shopify app's client ID, client secret and scopes go straight from the Shopify CLI to Vibelift and are stored as encrypted secrets.
+- **Credentials:** your Shopify app's client ID, client secret and scopes go straight from the Shopify CLI to ShopHost and are stored as encrypted secrets.
   - The secret is never printed in your terminal or in the conversation.
 - **Where it runs:** each app runs in its own container with its own database volume.
   - Logs have Shopify tokens and signatures removed before anyone sees them.
+- **Scheduled jobs:** if your app has them, ShopHost sends requests to your app's own address at the times you set. Nothing else is called.
+- **Network:** the bundled CLI talks only to the ShopHost API (`https://shophost-api-ed30.fly.dev`) and runs the Shopify CLI on your machine. Your key is saved in `~/.config/shophost/config.json`, readable only by you.
 - **No lock-in:** your code stays standard Shopify template code in your own folder.
-  - `vibelift db pull` downloads your database whenever you want.
+  - `shophost db pull` downloads your database whenever you want.
 
 ## Commands
 
-Claude runs these for you; they're listed here so you know what's happening. The CLI is `skills/deploy-shopify-app/scripts/vibelift.mjs`.
+Claude runs these for you; they're listed here so you know what's happening. The CLI is `skills/deploy-shopify-app/scripts/shophost.mjs`.
 
 | Command | What it does |
 | --- | --- |
-| `login`, `whoami` | Connect to your Vibelift account |
+| `login`, `whoami` | Connect to your ShopHost account |
 | `create <name>` | Create hosting for the app in this folder |
 | `secrets sync-shopify`, `secrets set` | Store credentials (values are never printed) |
 | `deploy` | Upload, build and release |
 | `status`, `logs` | See the app's state and recent logs |
+| `jobs`, `jobs run <name>` | See the app's scheduled jobs and their last runs, or run one now |
 | `db pull`, `db push` | Download or replace the database (a backup is kept) |
 | `destroy` | Delete the hosted app and its data |
 
 ## Support
 
-Open an issue at https://github.com/mauinewyork/vibelift/issues.
+Open an issue at https://github.com/mauinewyork/shophost/issues.
+
+[Privacy policy](https://vl-vibelift-admin-5472.fly.dev/privacy) · [Terms of service](https://vl-vibelift-admin-5472.fly.dev/terms)
 
 ## License
 
